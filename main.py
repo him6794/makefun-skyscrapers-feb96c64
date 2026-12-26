@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Skyscrapers: fastest exact solver.
+
+Precompute, per N (4..7), every permutation with its visibility counts
+from both ends. Per puzzle, filter permutations by each row's clue
+pair and by each column's clue pair. DFS rows top-down maintaining,
+per column, a bitset of column permutations still compatible with the
+rows placed so far (AND-filtered by row/height masks); empty bitset
+prunes. Unique solution guaranteed. Stdlib only.
+"""
+import os
+import sys
+from itertools import permutations
+
+
+def _vis(seq):
+    v = 0
+    m = 0
+    for x in seq:
+        if x > m:
+            v += 1
+            m = x
+    return v
+
+
+_perm_cache = {}
+
+
+def _perms(n):
+    if n not in _perm_cache:
+        out = {}
+        for p in permutations(range(1, n + 1)):
+            out.setdefault((_vis(p), _vis(p[::-1])), []).append(p)
+        _perm_cache[n] = out
+    return _perm_cache[n]
+
+
+def _cands(perm_by_clue, a, b):
+    """Permutations whose forward visibility == a (or any if a == 0)
+    and backward visibility == b (or any if b == 0)."""
+    if a and b:
+        return list(perm_by_clue.get((a, b), ()))
+    if a:
+        return [p for k, v in perm_by_clue.items() if k[0] == a for p in v]
+    if b:
+        return [p for k, v in perm_by_clue.items() if k[1] == b for p in v]
+    return [p for v in perm_by_clue.values() for p in v]
+
+
+def solve_puzzle(n, top, bottom, left, right):
+    perm_by_clue = _perms(n)
+    row_cands = [_cands(perm_by_clue, left[r], right[r]) for r in range(n)]
+    if any(not c for c in row_cands):
+        return None
+    col_cands = [_cands(perm_by_clue, top[c], bottom[c]) for c in range(n)]
+    if any(not c for c in col_cands):
+        return None
+    # col_masks[c][r][h] = bitmask of col_cands[c] indices with value h
+    # at row r. 0-indexed h-1.
+    col_masks = []
+    for c in range(n):
+        masks = [[0] * (n + 1) for _ in range(n)]
+        for idx, p in enumerate(col_cands[c]):
+            bit = 1 << idx
+            for r in range(n):
+                masks[r][p[r]] |= bit
+        col_masks.append(masks)
+    col_bits = [(1 << len(col_cands[c])) - 1 for c in range(n)]
+    col_used = [0] * n
+    grid = [None] * n
+    # Most-constrained rows first; column bitset filtering is per-row,
+    # so any placement order stays correct.
+    order = sorted(range(n), key=lambda r: len(row_cands[r]))
+    sys.setrecursionlimit(10000)
+
+    def dfs(oi):
+        if oi == n:
+            return True
+        r = order[oi]
+        for p in row_cands[r]:
+            ok = True
+            for c in range(n):
+                if col_used[c] >> p[c] & 1:
+                    ok = False
+                    break
+            if not ok:
+                continue
+            saved = []
+            for c in range(n):
+                nb = col_bits[c] & col_masks[c][r][p[c]]
+                if not nb:
+                    ok = False
+                    break
+                saved.append((c, col_bits[c], nb))
+            if not ok:
+                continue
+            for c, _, nb in saved:
+                col_bits[c] = nb
+                col_used[c] |= 1 << p[c]
+            grid[r] = p
+            if dfs(oi + 1):
+                return True
+            for c, old, _ in saved:
+                col_bits[c] = old
+                col_used[c] &= ~(1 << p[c])
+            grid[r] = None
+        return False
+
+    if dfs(0):
+        return [list(row) for row in grid]
+    return None
+
+
+def solve_text(data):
+    lines = data.split('\n')
+    pos = 0
+    while pos < len(lines) and not lines[pos].strip():
+        pos += 1
+    if pos >= len(lines):
+        return ''
+    t = int(lines[pos].strip())
+    pos += 1
+    out = []
+    for _ in range(t):
+        while pos < len(lines) and not lines[pos].strip():
+            pos += 1
+        n = int(lines[pos].strip())
+        pos += 1
+        # Clue lines are given top, right, bottom, left (0 = no clue).
+        top = [int(x) for x in lines[pos].split()]
+        pos += 1
+        right = [int(x) for x in lines[pos].split()]
+        pos += 1
+        bottom = [int(x) for x in lines[pos].split()]
+        pos += 1
+        left = [int(x) for x in lines[pos].split()]
+        pos += 1
+        sol = solve_puzzle(n, top, bottom, left, right)
+        if sol is None:
+            out.extend([' '.join('0' for _ in range(n))] * n)
+        else:
+            out.extend(' '.join(str(x) for x in row) for row in sol)
+    return '\n'.join(out) + ('\n' if out else '')
+
+
+def main():
+    in_dir = os.environ.get('MAKEFUN_INPUT_DIR') or '/input'
+    out_dir = os.environ.get('MAKEFUN_OUTPUT_DIR') or '/output'
+    if os.path.isdir(in_dir):
+        for name in sorted(x for x in os.listdir(in_dir) if x.endswith('.in')):
+            with open(os.path.join(in_dir, name), 'rb') as fh:
+                data = fh.read().decode()
+            os.makedirs(out_dir, exist_ok=True)
+            with open(os.path.join(out_dir, name[:-3] + '.out'), 'w') as fh:
+                fh.write(solve_text(data))
+        return
+    sys.stdout.write(solve_text(sys.stdin.read()))
+
+
+if __name__ == '__main__':
+    main()
