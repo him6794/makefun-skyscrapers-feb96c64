@@ -29,21 +29,27 @@ _perm_cache = {}
 def _perms(n):
     if n not in _perm_cache:
         out = {}
+        by_a = {}
+        by_b = {}
         for p in permutations(range(1, n + 1)):
-            out.setdefault((_vis(p), _vis(p[::-1])), []).append(p)
-        _perm_cache[n] = out
+            va, vb = _vis(p), _vis(p[::-1])
+            out.setdefault((va, vb), []).append(p)
+            by_a.setdefault(va, []).append(p)
+            by_b.setdefault(vb, []).append(p)
+        _perm_cache[n] = (out, by_a, by_b)
     return _perm_cache[n]
 
 
-def _cands(perm_by_clue, a, b):
+def _cands(cached, a, b):
     """Permutations whose forward visibility == a (or any if a == 0)
     and backward visibility == b (or any if b == 0)."""
+    perm_by_clue, by_a, by_b = cached
     if a and b:
         return list(perm_by_clue.get((a, b), ()))
     if a:
-        return [p for k, v in perm_by_clue.items() if k[0] == a for p in v]
+        return list(by_a.get(a, ()))
     if b:
-        return [p for k, v in perm_by_clue.items() if k[1] == b for p in v]
+        return list(by_b.get(b, ()))
     return [p for v in perm_by_clue.values() for p in v]
 
 
