@@ -79,25 +79,25 @@ def solve_puzzle(n, top, bottom, left, right):
     order = sorted(range(n), key=lambda r: len(row_cands[r]))
     sys.setrecursionlimit(10000)
 
-    def dfs(oi):
+    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order):
         if oi == n:
             return True
-        r = order[oi]
-        for p in row_cands[r]:
+        r = _ord[oi]
+        for p in _rc[r]:
             ok = True
             for c in range(n):
-                if col_used[c] >> p[c] & 1:
+                if _cu[c] >> p[c] & 1:
                     ok = False
                     break
             if not ok:
                 continue
             saved = []
             for c in range(n):
-                nb = col_bits[c] & col_masks[c][r][p[c]]
+                nb = _cb[c] & _cm[c][r][p[c]]
                 if not nb:
                     ok = False
                     break
-                saved.append((c, col_bits[c], nb, 1 << p[c]))
+                saved.append((c, _cb[c], nb, 1 << p[c]))
             if not ok:
                 continue
             for c, _, nb, bit in saved:
