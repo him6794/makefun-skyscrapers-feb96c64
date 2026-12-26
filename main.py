@@ -24,6 +24,7 @@ def _vis(seq):
 
 
 _perm_cache = {}
+_cand_cache = {}
 
 
 def _perms(n):
@@ -43,14 +44,20 @@ def _perms(n):
 def _cands(cached, a, b):
     """Permutations whose forward visibility == a (or any if a == 0)
     and backward visibility == b (or any if b == 0)."""
+    key = (id(cached), a, b)
+    if key in _cand_cache:
+        return _cand_cache[key]
     perm_by_clue, by_a, by_b = cached
     if a and b:
-        return list(perm_by_clue.get((a, b), ()))
-    if a:
-        return list(by_a.get(a, ()))
-    if b:
-        return list(by_b.get(b, ()))
-    return [p for v in perm_by_clue.values() for p in v]
+        res = list(perm_by_clue.get((a, b), ()))
+    elif a:
+        res = list(by_a.get(a, ()))
+    elif b:
+        res = list(by_b.get(b, ()))
+    else:
+        res = [p for v in perm_by_clue.values() for p in v]
+    _cand_cache[key] = res
+    return res
 
 
 def solve_puzzle(n, top, bottom, left, right):
