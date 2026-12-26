@@ -97,18 +97,18 @@ def solve_puzzle(n, top, bottom, left, right):
                 if not nb:
                     ok = False
                     break
-                saved.append((c, col_bits[c], nb))
+                saved.append((c, col_bits[c], nb, 1 << p[c]))
             if not ok:
                 continue
-            for c, _, nb in saved:
+            for c, _, nb, bit in saved:
                 col_bits[c] = nb
-                col_used[c] |= 1 << p[c]
+                col_used[c] |= bit
             grid[r] = p
             if dfs(oi + 1):
                 return True
-            for c, old, _ in saved:
+            for c, old, _, bit in saved:
                 col_bits[c] = old
-                col_used[c] &= ~(1 << p[c])
+                col_used[c] &= ~bit
             grid[r] = None
         return False
 
