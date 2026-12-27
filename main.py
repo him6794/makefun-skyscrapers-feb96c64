@@ -86,14 +86,15 @@ def solve_puzzle(n, top, bottom, left, right):
     order = sorted(range(n), key=lambda r: len(row_cands[r]))
     sys.setrecursionlimit(10000)
 
-    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order):
+    _cs = [c * (n + 1) for c in range(n)]
+    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs):
         if oi == n:
             return True
         r = _ord[oi]
         for p in _rc[r]:
             ok = True
             for c in range(n):
-                if _cu[c * (n + 1) + p[c]]:
+                if _cu[_cs[c] + p[c]]:
                     ok = False
                     break
             if not ok:
@@ -109,13 +110,13 @@ def solve_puzzle(n, top, bottom, left, right):
                 continue
             for c, _, nb, h in saved:
                 col_bits[c] = nb
-                col_used[c * (n + 1) + h] = 1
+                col_used[_cs[c] + h] = 1
             grid[r] = p
             if dfs(oi + 1):
                 return True
             for c, old, _, h in saved:
                 col_bits[c] = old
-                col_used[c * (n + 1) + h] = 0
+                col_used[_cs[c] + h] = 0
             grid[r] = None
         return False
 
