@@ -88,7 +88,7 @@ def solve_puzzle(n, top, bottom, left, right):
 
     _cs = [c * (n + 1) for c in range(n)]
     _rng = range(n)
-    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng, _n=n):
+    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng, _n=n, _gr=grid):
         if oi == n:
             return True
         r = _ord[oi]
@@ -113,13 +113,13 @@ def solve_puzzle(n, top, bottom, left, right):
             for c in range(k):
                 _cb[c] = nbs[c]
                 _cu[_cs[c] + p[c]] = 1
-            grid[r] = p
+            _gr[r] = p
             if dfs(oi + 1):
                 return True
             for c in range(k):
                 _cb[c] = olds[c]
                 _cu[_cs[c] + p[c]] = 0
-            grid[r] = None
+            _gr[r] = None
         return False
 
     if dfs(0):
