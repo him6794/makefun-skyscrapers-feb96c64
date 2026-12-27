@@ -88,10 +88,11 @@ def solve_puzzle(n, top, bottom, left, right):
 
     _cs = [c * (n + 1) for c in range(n)]
     _rng = range(n)
-    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng):
+    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng, _n=n):
         if oi == n:
             return True
         r = _ord[oi]
+        nbs = [0] * _n; olds = [0] * _n
         for p in _rc[r]:
             ok = True
             for c in _rng:
@@ -100,24 +101,24 @@ def solve_puzzle(n, top, bottom, left, right):
                     break
             if not ok:
                 continue
-            saved = []
+            k = 0
             for c in _rng:
                 nb = _cb[c] & _cm[c][r][p[c]]
                 if not nb:
                     ok = False
                     break
-                saved.append((c, _cb[c], nb, p[c]))
+                nbs[c] = nb; olds[c] = _cb[c]; k += 1
             if not ok:
                 continue
-            for c, _, nb, h in saved:
-                col_bits[c] = nb
-                col_used[_cs[c] + h] = 1
+            for c in range(k):
+                _cb[c] = nbs[c]
+                _cu[_cs[c] + p[c]] = 1
             grid[r] = p
             if dfs(oi + 1):
                 return True
-            for c, old, _, h in saved:
-                col_bits[c] = old
-                col_used[_cs[c] + h] = 0
+            for c in range(k):
+                _cb[c] = olds[c]
+                _cu[_cs[c] + p[c]] = 0
             grid[r] = None
         return False
 
