@@ -79,7 +79,7 @@ def solve_puzzle(n, top, bottom, left, right):
                 masks[r][p[r]] |= bit
         col_masks.append(masks)
     col_bits = [(1 << len(col_cands[c])) - 1 for c in range(n)]
-    col_used = [0] * n
+    col_used = [0] * (n * (n + 1))
     grid = [None] * n
     # Most-constrained rows first; column bitset filtering is per-row,
     # so any placement order stays correct.
@@ -93,7 +93,7 @@ def solve_puzzle(n, top, bottom, left, right):
         for p in _rc[r]:
             ok = True
             for c in range(n):
-                if _cu[c] >> p[c] & 1:
+                if _cu[c * (n + 1) + p[c]]:
                     ok = False
                     break
             if not ok:
@@ -104,18 +104,18 @@ def solve_puzzle(n, top, bottom, left, right):
                 if not nb:
                     ok = False
                     break
-                saved.append((c, _cb[c], nb, 1 << p[c]))
+                saved.append((c, _cb[c], nb, p[c]))
             if not ok:
                 continue
-            for c, _, nb, bit in saved:
+            for c, _, nb, h in saved:
                 col_bits[c] = nb
-                col_used[c] |= bit
+                col_used[c * (n + 1) + h] = 1
             grid[r] = p
             if dfs(oi + 1):
                 return True
-            for c, old, _, bit in saved:
+            for c, old, _, h in saved:
                 col_bits[c] = old
-                col_used[c] &= ~bit
+                col_used[c * (n + 1) + h] = 0
             grid[r] = None
         return False
 
