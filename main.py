@@ -87,20 +87,21 @@ def solve_puzzle(n, top, bottom, left, right):
     sys.setrecursionlimit(10000)
 
     _cs = [c * (n + 1) for c in range(n)]
-    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs):
+    _rng = range(n)
+    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng):
         if oi == n:
             return True
         r = _ord[oi]
         for p in _rc[r]:
             ok = True
-            for c in range(n):
+            for c in _rng:
                 if _cu[_cs[c] + p[c]]:
                     ok = False
                     break
             if not ok:
                 continue
             saved = []
-            for c in range(n):
+            for c in _rng:
                 nb = _cb[c] & _cm[c][r][p[c]]
                 if not nb:
                     ok = False
