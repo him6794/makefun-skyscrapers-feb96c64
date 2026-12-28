@@ -35,7 +35,11 @@ def _perms(n):
         by_a = {}
         by_b = {}
         for p in permutations(range(1, n + 1)):
-            va, vb = _vis(p), _vis(p[::-1])
+            va = vb = 0; ma = mb = 0
+            for x in p:
+                if x > ma: va += 1; ma = x
+            for x in reversed(p):
+                if x > mb: vb += 1; mb = x
             out.setdefault((va, vb), []).append(p)
             by_a.setdefault(va, []).append(p)
             by_b.setdefault(vb, []).append(p)
