@@ -88,13 +88,13 @@ def solve_puzzle(n, top, bottom, left, right):
 
     _cs = [c * (n + 1) for c in range(n)]
     _rng = range(n)
-    row_flat = [[tuple(_cs[c] + p[c] for c in range(n)) for p in row_cands[r]] for r in range(n)]
+    row_flat = [[(tuple(_cs[c] + p[c] for c in range(n)), p) for p in row_cands[r]] for r in range(n)]
     def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng, _n=n, _gr=grid, _rf=row_flat):
         if oi == n:
             return True
         r = _ord[oi]
         nbs = [0] * _n; olds = [0] * _n
-        for p, flat in zip(_rc[r], _rf[r]):
+        for flat, p in _rf[r]:
             ok = True
             for fi in flat:
                 if _cu[fi]:
