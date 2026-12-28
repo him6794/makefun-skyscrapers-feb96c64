@@ -25,6 +25,8 @@ def _vis(seq):
 
 _perm_cache = {}
 _cand_cache = {}
+_colmask_cache = {}
+_cmask_cache = {}
 
 
 def _perms(n):
@@ -60,6 +62,17 @@ def _cands(cached, a, b):
     return res
 
 
+def _pcm_get(n, p, _d=_cmask_cache):
+    d = _d.get(n)
+    if d is None:
+        d = _d[n] = {}
+    v = d.get(p)
+    if v is None:
+        cs = [c*(n+1) for c in range(n)]
+        v = sum(1 << (cs[c]+p[c]) for c in range(n))
+        d[p] = v
+    return v
+
 def solve_puzzle(n, top, bottom, left, right):
     perm_by_clue = _perms(n)
     row_cands = [_cands(perm_by_clue, left[r], right[r]) for r in range(n)]
@@ -72,11 +85,15 @@ def solve_puzzle(n, top, bottom, left, right):
     # at row r. 0-indexed h-1.
     col_masks = []
     for c in range(n):
-        masks = [[0] * (n + 1) for _ in range(n)]
-        for idx, p in enumerate(col_cands[c]):
-            bit = 1 << idx
-            for r in range(n):
-                masks[r][p[r]] |= bit
+        key = (n, top[c], bottom[c])
+        masks = _colmask_cache.get(key)
+        if masks is None:
+            masks = [[0] * (n + 1) for _ in range(n)]
+            for idx, p in enumerate(col_cands[c]):
+                bit = 1 << idx
+                for r in range(n):
+                    masks[r][p[r]] |= bit
+            _colmask_cache[key] = masks
         col_masks.append(masks)
     col_bits = [(1 << len(col_cands[c])) - 1 for c in range(n)]
     used_box = [0]  # bit (c*(n+1)+value) set iff that value used in column c
@@ -88,16 +105,14 @@ def solve_puzzle(n, top, bottom, left, right):
 
     _cs = [c * (n + 1) for c in range(n)]
     _rng = range(n)
-    row_flat = [[(tuple(_cs[c] + p[c] for c in range(n)), p,
-                  sum(1 << (_cs[c] + p[c]) for c in range(n)))
-                 for p in row_cands[r]] for r in range(n)]
+    row_flat = [[(p, _pcm_get(n, p)) for p in row_cands[r]] for r in range(n)]
     def dfs(oi, _cm=col_masks, _ub=used_box, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng, _n=n, _gr=grid, _rf=row_flat):
         if oi == n:
             return True
         r = _ord[oi]
         nbs = [0] * _n; olds = [0] * _n
         _ub0 = _ub[0]
-        for flat, p, cmask in _rf[r]:
+        for p, cmask in _rf[r]:
             if _ub0 & cmask:
                 continue
             ok = True
