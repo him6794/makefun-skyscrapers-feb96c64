@@ -88,15 +88,16 @@ def solve_puzzle(n, top, bottom, left, right):
 
     _cs = [c * (n + 1) for c in range(n)]
     _rng = range(n)
-    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng, _n=n, _gr=grid):
+    row_flat = [[tuple(_cs[c] + p[c] for c in range(n)) for p in row_cands[r]] for r in range(n)]
+    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng, _n=n, _gr=grid, _rf=row_flat):
         if oi == n:
             return True
         r = _ord[oi]
         nbs = [0] * _n; olds = [0] * _n
-        for p in _rc[r]:
+        for p, flat in zip(_rc[r], _rf[r]):
             ok = True
-            for c in _rng:
-                if _cu[_cs[c] + p[c]]:
+            for fi in flat:
+                if _cu[fi]:
                     ok = False
                     break
             if not ok:
@@ -110,15 +111,15 @@ def solve_puzzle(n, top, bottom, left, right):
                 nbs[c] = nb; olds[c] = _cb[c]; k += 1
             if not ok:
                 continue
-            for c in range(k):
+            for c, fi in zip(_rng, flat):
                 _cb[c] = nbs[c]
-                _cu[_cs[c] + p[c]] = 1
+                _cu[fi] = 1
             _gr[r] = p
             if dfs(oi + 1):
                 return True
-            for c in range(k):
+            for c, fi in zip(_rng, flat):
                 _cb[c] = olds[c]
-                _cu[_cs[c] + p[c]] = 0
+                _cu[fi] = 0
             _gr[r] = None
         return False
 
