@@ -79,7 +79,7 @@ def solve_puzzle(n, top, bottom, left, right):
                 masks[r][p[r]] |= bit
         col_masks.append(masks)
     col_bits = [(1 << len(col_cands[c])) - 1 for c in range(n)]
-    col_used = [0] * (n * (n + 1))
+    used_box = [0]  # bit (c*(n+1)+value) set iff that value used in column c
     grid = [None] * n
     # Most-constrained rows first; column bitset filtering is per-row,
     # so any placement order stays correct.
@@ -88,20 +88,18 @@ def solve_puzzle(n, top, bottom, left, right):
 
     _cs = [c * (n + 1) for c in range(n)]
     _rng = range(n)
-    row_flat = [[(tuple(_cs[c] + p[c] for c in range(n)), p) for p in row_cands[r]] for r in range(n)]
-    def dfs(oi, _cm=col_masks, _cu=col_used, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng, _n=n, _gr=grid, _rf=row_flat):
+    row_flat = [[(tuple(_cs[c] + p[c] for c in range(n)), p,
+                  sum(1 << (_cs[c] + p[c]) for c in range(n)))
+                 for p in row_cands[r]] for r in range(n)]
+    def dfs(oi, _cm=col_masks, _ub=used_box, _cb=col_bits, _rc=row_cands, _ord=order, _cs=_cs, _rng=_rng, _n=n, _gr=grid, _rf=row_flat):
         if oi == n:
             return True
         r = _ord[oi]
         nbs = [0] * _n; olds = [0] * _n
-        for flat, p in _rf[r]:
-            ok = True
-            for fi in flat:
-                if _cu[fi]:
-                    ok = False
-                    break
-            if not ok:
+        for flat, p, cmask in _rf[r]:
+            if _ub[0] & cmask:
                 continue
+            ok = True
             k = 0
             for c in _rng:
                 nb = _cb[c] & _cm[c][r][p[c]]
@@ -111,15 +109,15 @@ def solve_puzzle(n, top, bottom, left, right):
                 nbs[c] = nb; olds[c] = _cb[c]; k += 1
             if not ok:
                 continue
-            for c, fi in zip(_rng, flat):
+            for c in _rng:
                 _cb[c] = nbs[c]
-                _cu[fi] = 1
+            _ub[0] |= cmask
             _gr[r] = p
             if dfs(oi + 1):
                 return True
-            for c, fi in zip(_rng, flat):
+            for c in _rng:
                 _cb[c] = olds[c]
-                _cu[fi] = 0
+            _ub[0] ^= cmask
             _gr[r] = None
         return False
 
