@@ -96,8 +96,9 @@ def solve_puzzle(n, top, bottom, left, right):
             return True
         r = _ord[oi]
         nbs = [0] * _n; olds = [0] * _n
+        _ub0 = _ub[0]
         for flat, p, cmask in _rf[r]:
-            if _ub[0] & cmask:
+            if _ub0 & cmask:
                 continue
             ok = True
             k = 0
