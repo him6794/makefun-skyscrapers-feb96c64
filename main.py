@@ -114,19 +114,19 @@ def solve_puzzle(n, top, bottom, left, right):
         if oi == n:
             return True
         r = _ord[oi]
-        nbs = [0] * _n; olds = [0] * _n
+        nbs = [0] * _n
+        saved = _cb[:]
         _ub0 = _ub[0]
         for p, cmask in _rf[r]:
             if _ub0 & cmask:
                 continue
             ok = True
-            k = 0
             for c in _rng:
                 nb = _cb[c] & _cm[c][r][p[c]]
                 if not nb:
                     ok = False
                     break
-                nbs[c] = nb; olds[c] = _cb[c]; k += 1
+                nbs[c] = nb
             if not ok:
                 continue
             for c in _rng:
@@ -135,8 +135,7 @@ def solve_puzzle(n, top, bottom, left, right):
             _gr[r] = p
             if dfs(oi + 1):
                 return True
-            for c in _rng:
-                _cb[c] = olds[c]
+            _cb[:] = saved
             _ub[0] ^= cmask
             _gr[r] = None
         return False
